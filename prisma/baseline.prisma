@@ -1,0 +1,211 @@
+// Introspected from 20261126000000_baseline alone. Keep independent of the live schema.
+datasource db {
+  provider = "postgresql"
+  url      = env("DIRECT_URL")
+}
+
+model Admin {
+  id           String   @id
+  username     String   @unique
+  passwordHash String
+  nama         String   @default("Admin Tugasmu19")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime
+}
+
+model Benefit {
+  id        String   @id
+  layananId String?
+  paketId   String?
+  teks      String
+  urutan    Int      @default(0)
+  Layanan   Layanan? @relation(fields: [layananId], references: [id], onDelete: Cascade)
+  Paket     Paket?   @relation(fields: [paketId], references: [id], onDelete: Cascade)
+}
+
+model Fakultas {
+  id        String    @id
+  nama      String    @unique
+  kelompok  Kelompok
+  urutan    Int       @default(0)
+  aktif     Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime
+  Pesanan   Pesanan[]
+}
+
+model Layanan {
+  id              String          @id
+  nama            String          @unique
+  kategori        KategoriLayanan
+  tipeHitung      TipeHitung
+  estimasiSelesai String          @default("1x24 jam")
+  deskripsi       String?
+  urutan          Int             @default(0)
+  aktif           Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime
+  Benefit         Benefit[]
+  Paket           Paket[]
+  Pesanan         Pesanan[]
+  Tarif           Tarif[]
+}
+
+model Paket {
+  id        String    @id
+  layananId String
+  kelompok  Kelompok
+  nama      String
+  deskripsi String?
+  harga     Int
+  urutan    Int       @default(0)
+  updatedAt DateTime
+  Benefit   Benefit[]
+  Layanan   Layanan   @relation(fields: [layananId], references: [id], onDelete: Cascade)
+  Pesanan   Pesanan[]
+
+  @@unique([layananId, kelompok, nama])
+}
+
+model Pembayaran {
+  id                 String           @id
+  pesananId          String           @unique
+  nominal            Int
+  dokumenUrl         String?
+  dokumenNama        String?
+  buktiPembayaranUrl String?
+  hasilPdfUrl        String?
+  status             StatusPembayaran @default(MENUNGGU_PEMBAYARAN)
+  diverifikasiOleh   String?
+  dibayarPada        DateTime?
+  kedaluwarsaPada    DateTime?
+  deletedAt          DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime
+  Pesanan            Pesanan          @relation(fields: [pesananId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+model Pengaturan {
+  id               String   @id @default("default")
+  nomorWhatsApp    String   @default("6283151195556")
+  qrisImageUrl     String?
+  namaRekening     String?
+  syaratKetentuan  String   @default("")
+  kebijakanPrivasi String   @default("")
+  instagramUrl     String   @default("https://www.instagram.com/studiotugasmu19/")
+  emailKontak      String   @default("halo@studiotugasmu.com")
+  calendlyUrl      String   @default("https://calendly.com/budicahyono-dev/new-meeting")
+  updatedAt        DateTime
+}
+
+model Pesanan {
+  id            String        @id
+  kodePesanan   String        @unique
+  nama          String
+  fakultasId    String
+  layananId     String
+  paketId       String?
+  judul         String
+  deskripsiAsli String
+  deskripsiAI   String?
+  jumlah        Int?
+  total         Int
+  status        StatusPesanan @default(BARU)
+  catatanAdmin  String?
+  deletedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime
+  Pembayaran    Pembayaran?
+  Fakultas      Fakultas      @relation(fields: [fakultasId], references: [id])
+  Layanan       Layanan       @relation(fields: [layananId], references: [id])
+  Paket         Paket?        @relation(fields: [paketId], references: [id])
+
+  @@index([deletedAt])
+  @@index([status])
+}
+
+model Portfolio {
+  id        String   @id
+  judul     String
+  kategori  String
+  imageUrl  String
+  createdAt DateTime @default(now())
+}
+
+model RiwayatHarga {
+  id          String   @id
+  entitas     String
+  referensiId String
+  keterangan  String
+  nilaiLama   Int
+  nilaiBaru   Int
+  diubahOleh  String
+  waktu       DateTime @default(now())
+
+  @@index([waktu])
+}
+
+model Tarif {
+  id           String   @id
+  layananId    String
+  kelompok     Kelompok
+  hargaPerUnit Int
+  updatedAt    DateTime
+  Layanan      Layanan  @relation(fields: [layananId], references: [id], onDelete: Cascade)
+
+  @@unique([layananId, kelompok])
+}
+
+model Ulasan {
+  id        String       @id
+  nama      String
+  role      String
+  teks      String
+  rating    Int          @default(5)
+  status    StatusUlasan @default(PENDING)
+  createdAt DateTime     @default(now())
+}
+
+enum KategoriLayanan {
+  UMUM
+  KHUSUS
+  PKL
+}
+
+enum Kelompok {
+  SAINTEK
+  SOSHUM
+}
+
+enum StatusPembayaran {
+  MENUNGGU_PEMBAYARAN
+  MENUNGGU_VERIFIKASI
+  DIBAYAR
+  DITOLAK
+  KEDALUWARSA
+}
+
+enum StatusPesanan {
+  BARU
+  DIPROSES
+  SELESAI
+  DIBATALKAN
+  MENUNGGU_PEMBAYARAN
+  MENUNGGU_VERIFIKASI
+  DIBAYAR
+  KEDALUWARSA
+}
+
+enum StatusUlasan {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TipeHitung {
+  PER_LEMBAR
+  PER_SLIDE
+  PER_PAKET
+}

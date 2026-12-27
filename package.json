@@ -12,7 +12,9 @@
     "test": "vitest run",
     "test:integration": "node --env-file=.env scripts/smoke-http.mjs",
     "test:uploads": "node --env-file=.env scripts/smoke-uploads.mjs",
-    "db:migrate": "prisma migrate deploy",
+    "db:migrate": "node scripts/deploy-database.mjs",
+    "db:check": "node scripts/check-migrations.mjs",
+    "db:baseline": "node scripts/deploy-database.mjs --baseline",
     "db:validate": "prisma validate",
     "seed": "node --env-file=.env prisma/seed.js"
   },
